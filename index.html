@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#1a56a0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ChemMix">
+<meta name="description" content="Oyoq kiyim sohasi uchun kimyoviy aralashma kalkulyatori">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<title>ChemMix — Kimyoviy Kalkulyator</title>
+<style>
+  :root {
+    --primary: #1a56a0;
+    --primary-light: #2e6fc4;
+    --primary-dark: #0f3a73;
+    --accent: #00b894;
+    --accent-light: #00cba6;
+    --warn: #e67e22;
+    --danger: #e74c3c;
+    --success: #27ae60;
+    --bg: #f0f4f8;
+    --card: #ffffff;
+    --text: #1a202c;
+    --text-muted: #64748b;
+    --border: #e2e8f0;
+    --radius: 14px;
+    --radius-sm: 8px;
+    --shadow: 0 2px 12px rgba(0,0,0,0.08);
+    --bottom-nav: 64px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --border: #334155;
+      --shadow: 0 2px 12px rgba(0,0,0,0.3);
+    }
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; padding-bottom: var(--bottom-nav); overflow-x: hidden; }
+  
+  /* Header */
+  .header { background: var(--primary); color: white; padding: 16px 20px 14px; position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 8px rgba(0,0,0,0.2); }
+  .header-top { display: flex; align-items: center; gap: 10px; }
+  .header-icon { width: 32px; height: 32px; background: rgba(255,255,255,0.2); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 18px; }
+  .header-title { font-size: 18px; font-weight: 700; letter-spacing: -0.3px; }
+  .header-sub { font-size: 11px; opacity: 0.75; margin-top: 1px; }
+
+  /* Bottom Navigation */
+  .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: var(--card); border-top: 1px solid var(--border); display: flex; z-index: 200; height: var(--bottom-nav); padding-bottom: env(safe-area-inset-bottom); }
+  .nav-btn { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 10px; color: var(--text-muted); cursor: pointer; border: none; background: none; padding: 8px 4px; transition: color 0.15s; }
+  .nav-btn.active { color: var(--primary); }
+  .nav-icon { font-size: 22px; line-height: 1; }
+  .nav-label { font-size: 10px; font-weight: 500; }
+
+  /* Pages */
+  .page { display: none; padding: 16px; }
+  .page.active { display: block; }
+
+  /* Cards */
+  .card { background: var(--card); border-radius: var(--radius); padding: 16px; margin-bottom: 12px; box-shadow: var(--shadow); border: 1px solid var(--border); }
+  .card-title { font-size: 13px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 14px; }
+
+  /* Metric Grid */
+  .metric-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 12px; }
+  .metric { background: var(--card); border-radius: var(--radius-sm); padding: 12px 10px; text-align: center; border: 1px solid var(--border); }
+  .metric-label { font-size: 10px; color: var(--text-muted); margin-bottom: 4px; font-weight: 500; }
+  .metric-val { font-size: 20px; font-weight: 700; color: var(--primary); line-height: 1; }
+  .metric-unit { font-size: 10px; color: var(--text-muted); margin-top: 2px; }
+
+  /* Sliders */
+  .slider-group { margin-bottom: 16px; }
+  .slider-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .slider-label { font-size: 13px; font-weight: 500; color: var(--text); }
+  .slider-badge { background: var(--primary); color: white; font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 20px; min-width: 52px; text-align: center; }
+  input[type=range] { width: 100%; height: 6px; border-radius: 3px; background: var(--border); outline: none; -webkit-appearance: none; cursor: pointer; }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; border-radius: 50%; background: var(--primary); box-shadow: 0 2px 6px rgba(26,86,160,0.4); }
+
+  /* Select */
+  select { width: 100%; padding: 12px 14px; border: 1.5px solid var(--border); border-radius: var(--radius-sm); background: var(--card); color: var(--text); font-size: 14px; font-family: inherit; cursor: pointer; outline: none; }
+  select:focus { border-color: var(--primary); }
+
+  /* Result boxes */
+  .result { border-radius: var(--radius-sm); padding: 12px 14px; margin-top: 4px; }
+  .result-ok { background: #f0fdf4; border: 1px solid #86efac; }
+  .result-warn { background: #fffbeb; border: 1px solid #fcd34d; }
+  .result-danger { background: #fef2f2; border: 1px solid #fca5a5; }
+  @media (prefers-color-scheme: dark) {
+    .result-ok { background: #052e16; border-color: #16a34a; }
+    .result-warn { background: #1c1500; border-color: #ca8a04; }
+    .result-danger { background: #1c0a0a; border-color: #dc2626; }
+  }
+  .result-title { font-size: 13px; font-weight: 700; margin-bottom: 4px; }
+  .result-ok .result-title { color: #15803d; }
+  .result-warn .result-title { color: #b45309; }
+  .result-danger .result-title { color: #dc2626; }
+  .result-desc { font-size: 12px; color: var(--text-muted); line-height: 1.6; }
+
+  /* Bar chart */
+  .bar-item { margin-bottom: 10px; }
+  .bar-top { display: flex; justify-content: space-between; font-size: 12px; color: var(--text-muted); margin-bottom: 4px; }
+  .bar-track { height: 8px; background: var(--border); border-radius: 4px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 4px; transition: width 0.4s ease; }
+
+  /* Color preview */
+  .color-row { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--border); margin-top: 12px; }
+  .color-swatch { width: 48px; height: 48px; border-radius: 10px; border: 1px solid var(--border); flex-shrink: 0; }
+  .color-info { flex: 1; }
+  .color-name { font-size: 14px; font-weight: 600; color: var(--text); }
+  .color-intensity { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+
+  /* Reference cards */
+  .ref-select-wrap { margin-bottom: 12px; }
+  .prop-list { }
+  .prop-row { display: flex; justify-content: space-between; align-items: flex-start; padding: 10px 0; border-bottom: 1px solid var(--border); gap: 12px; }
+  .prop-row:last-of-type { border-bottom: none; }
+  .prop-key { font-size: 13px; color: var(--text-muted); flex: 1; }
+  .prop-val { font-size: 13px; font-weight: 600; color: var(--text); text-align: right; flex: 1; }
+  .warn-box { background: #fef2f2; border: 1px solid #fca5a5; border-radius: var(--radius-sm); padding: 10px 12px; margin-top: 12px; font-size: 12px; color: #dc2626; line-height: 1.5; }
+  @media (prefers-color-scheme: dark) { .warn-box { background: #1c0a0a; border-color: #dc2626; } }
+
+  /* Offline banner */
+  .offline-banner { background: var(--warn); color: white; text-align: center; font-size: 12px; padding: 6px; display: none; }
+  .offline-banner.show { display: block; }
+
+  /* Install prompt */
+  .install-card { background: linear-gradient(135deg, var(--primary), var(--primary-light)); border-radius: var(--radius); padding: 16px; margin-bottom: 12px; color: white; display: flex; align-items: center; gap: 14px; }
+  .install-btn { background: white; color: var(--primary); border: none; border-radius: var(--radius-sm); padding: 10px 18px; font-size: 13px; font-weight: 700; cursor: pointer; flex-shrink: 0; }
+  .install-text { font-size: 13px; line-height: 1.5; }
+  .install-text strong { font-size: 14px; display: block; margin-bottom: 2px; }
+</style>
+</head>
+<body>
+
+<div class="offline-banner" id="offline-banner">📵 Offline rejim — barcha funksiyalar ishlaydi</div>
+
+<div class="header">
+  <div class="header-top">
+    <div class="header-icon">🧪</div>
+    <div>
+      <div class="header-title">ChemMix</div>
+      <div class="header-sub">Oyoq kiyim kimyoviy kalkulyatori</div>
+    </div>
+  </div>
+</div>
+
+<!-- Pages -->
+<div class="page active" id="page-pvc">
+  <div id="install-prompt" class="install-card" style="display:none">
+    <div class="install-text"><strong>📲 Ilovani o'rnatish</strong>Telefon ekraniga qo'shib, offline ishlating</div>
+    <button class="install-btn" onclick="installApp()">O'rnatish</button>
+  </div>
+
+  <div class="card">
+    <div class="card-title">PVC / PVX nisbati</div>
+    <div class="slider-group">
+      <div class="slider-top"><span class="slider-label">PVC miqdori</span><span class="slider-badge" id="pvc-v">60%</span></div>
+      <input type="range" min="0" max="100" value="60" step="1" id="pvc-s" oninput="calcPVC()">
+    </div>
+    <div class="slider-group">
+      <div class="slider-top"><span class="slider-label">PVX plastifikator</span><span class="slider-badge" id="pvx-v">30%</span></div>
+      <input type="range" min="0" max="100" value="30" step="1" id="pvx-s" oninput="calcPVC()">
+    </div>
+    <div class="slider-group">
+      <div class="slider-top"><span class="slider-label">Harorat</span><span class="slider-badge" id="temp-v">25°C</span></div>
+      <input type="range" min="20" max="200" value="25" step="5" id="temp-s" oninput="calcPVC()">
+    </div>
+  </div>
+
+  <div class="metric-grid">
+    <div class="metric"><div class="metric-label">Zichlik</div><div class="metric-val" id="pvc-d">—</div><div class="metric-unit">g/cm³</div></div>
+    <div class="metric"><div class="metric-label">Qattiqlik</div><div class="metric-val" id="pvc-h">—</div><div class="metric-unit">Shore A</div></div>
+    <div class="metric"><div class="metric-label">Holat</div><div class="metric-val" id="pvc-st" style="font-size:13px">—</div></div>
+  </div>
+
+  <div id="pvc-res"></div>
+
+  <div class="card" style="margin-top:12px">
+    <div class="card-title">Tarkib taqsimoti</div>
+    <div id="pvc-bars"></div>
+  </div>
+</div>
+
+<div class="page" id="page-mcl">
+  <div class="card">
+    <div class="card-title">Metilenxlorid + Bo'yoq</div>
+    <div class="slider-group">
+      <div class="slider-top"><span class="slider-label">Metilenxlorid miqdori</span><span class="slider-badge" id="mcl-v">90%</span></div>
+      <input type="range" min="50" max="99" value="90" step="1" id="mcl-s" oninput="calcMCL()">
+    </div>
+    <div class="slider-group" style="margin-bottom:8px">
+      <div class="slider-label" style="margin-bottom:8px">Bo'yoq turi</div>
+      <select id="col-sel" onchange="calcMCL()">
+        <option value="black">Qora bo'yoq (Carbon Black)</option>
+        <option value="red">Qizil bo'yoq (Pigment Red)</option>
+        <option value="white">Oq bo'yoq (Titanium Dioxide)</option>
+        <option value="brown">Jigarrang (Iron Oxide)</option>
+        <option value="yellow">Sariq (Pigment Yellow)</option>
+      </select>
+    </div>
+    <div class="slider-group" style="margin-top:14px">
+      <div class="slider-top"><span class="slider-label">Bo'yoq konsentratsiyasi</span><span class="slider-badge" id="pig-v">5%</span></div>
+      <input type="range" min="1" max="15" value="5" step="0.5" id="pig-s" oninput="calcMCL()">
+    </div>
+  </div>
+
+  <div class="metric-grid">
+    <div class="metric"><div class="metric-label">Zichlik</div><div class="metric-val" id="mcl-d">—</div><div class="metric-unit">g/cm³</div></div>
+    <div class="metric"><div class="metric-label">Qovushqoqlik</div><div class="metric-val" id="mcl-vis">—</div><div class="metric-unit">mPa·s</div></div>
+    <div class="metric"><div class="metric-label">Qaynash</div><div class="metric-val" id="mcl-bp">—</div><div class="metric-unit">°C</div></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Natijadagi rang</div>
+    <div class="color-row">
+      <div class="color-swatch" id="c-swatch"></div>
+      <div class="color-info">
+        <div class="color-name" id="c-name">—</div>
+        <div class="color-intensity" id="c-int">—</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="mcl-res"></div>
+</div>
+
+<div class="page" id="page-sol">
+  <div class="card">
+    <div class="card-title">Erituvchi aralashmasi</div>
+    <div class="slider-group" style="margin-bottom:8px">
+      <div class="slider-label" style="margin-bottom:8px">Asosiy erituvchi</div>
+      <select id="s1" onchange="calcSol()">
+        <option value="mcl">Metilenxlorid (DCM)</option>
+        <option value="acetone">Aseton</option>
+        <option value="mek">MEK (butanon)</option>
+        <option value="toluene">Toluol</option>
+      </select>
+    </div>
+    <div class="slider-group" style="margin-top:14px">
+      <div class="slider-top"><span class="slider-label">Asosiy erituvchi %</span><span class="slider-badge" id="s1-v">60%</span></div>
+      <input type="range" min="20" max="90" value="60" step="5" id="s1-s" oninput="calcSol()">
+    </div>
+    <div class="slider-group" style="margin-bottom:8px">
+      <div class="slider-label" style="margin-bottom:8px">Qo'shimcha komponent</div>
+      <select id="s2" onchange="calcSol()">
+        <option value="pvx">PVX plastifikator</option>
+        <option value="resin">Rezin (polimer)</option>
+        <option value="water">Suv</option>
+        <option value="alcohol">Spirt (IPA)</option>
+      </select>
+    </div>
+    <div class="slider-group" style="margin-top:14px">
+      <div class="slider-top"><span class="slider-label">Qo'shimcha %</span><span class="slider-badge" id="s2-v">40%</span></div>
+      <input type="range" min="10" max="80" value="40" step="5" id="s2-s" oninput="calcSol()">
+    </div>
+  </div>
+
+  <div class="metric-grid">
+    <div class="metric"><div class="metric-label">Zichlik</div><div class="metric-val" id="sol-d">—</div><div class="metric-unit">g/cm³</div></div>
+    <div class="metric"><div class="metric-label">Bug' bosimi</div><div class="metric-val" id="sol-vp">—</div><div class="metric-unit">kPa</div></div>
+    <div class="metric"><div class="metric-label">Eritish kuchi</div><div class="metric-val" id="sol-kb" style="font-size:14px">—</div></div>
+  </div>
+
+  <div id="sol-res"></div>
+</div>
+
+<div class="page" id="page-ref">
+  <div class="ref-select-wrap">
+    <select onchange="showRef(this.value)" id="ref-sel">
+      <option value="">— Modda tanlang —</option>
+      <option value="pvc">PVC (Polivinilxlorid)</option>
+      <option value="pvx">PVX (Plastifikator DOP)</option>
+      <option value="mcl">Metilenxlorid (DCM)</option>
+      <option value="acetone">Aseton</option>
+      <option value="mek">MEK (butanon)</option>
+      <option value="toluene">Toluol</option>
+      <option value="tio2">Titan dioksid (TiO₂)</option>
+      <option value="carbon">Carbon Black</option>
+    </select>
+  </div>
+  <div id="ref-out"></div>
+</div>
+
+<!-- Bottom Nav -->
+<nav class="bottom-nav">
+  <button class="nav-btn active" onclick="gotoPage('pvc', this)">
+    <span class="nav-icon">⚗️</span>
+    <span class="nav-label">PVC/PVX</span>
+  </button>
+  <button class="nav-btn" onclick="gotoPage('mcl', this)">
+    <span class="nav-icon">🎨</span>
+    <span class="nav-label">Bo'yoq</span>
+  </button>
+  <button class="nav-btn" onclick="gotoPage('sol', this)">
+    <span class="nav-icon">🧫</span>
+    <span class="nav-label">Erituvchi</span>
+  </button>
+  <button class="nav-btn" onclick="gotoPage('ref', this)">
+    <span class="nav-icon">📖</span>
+    <span class="nav-label">Ma'lumot</span>
+  </button>
+</nav>
+
+<script>
+// Navigation
+function gotoPage(id, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  btn.classList.add('active');
+}
+
+// Result box builder
+function rbox(cls, title, desc) {
+  return `<div class="card result result-${cls}"><div class="result-title">${title}</div><div class="result-desc">${desc}</div></div>`;
+}
+
+// PVC Calculator
+function calcPVC() {
+  const pvc = +document.getElementById('pvc-s').value;
+  const pvx = +document.getElementById('pvx-s').value;
+  const temp = +document.getElementById('temp-s').value;
+  document.getElementById('pvc-v').textContent = pvc + '%';
+  document.getElementById('pvx-v').textContent = pvx + '%';
+  document.getElementById('temp-v').textContent = temp + '°C';
+
+  const fill = Math.max(0, 100 - pvc - pvx);
+  const vol = pvc/1.38 + pvx/0.985 + fill/1.05;
+  const density = vol > 0 ? (100/vol).toFixed(3) : '—';
+  const hardness = Math.max(20, Math.round(85 - pvx*0.9 + (temp>100 ? -20 : 0)));
+
+  let state, cls;
+  if (temp > 180) { state = 'Eritma'; cls = 'danger'; }
+  else if (temp > 100) { state = 'Yumshoq'; cls = 'warn'; }
+  else if (pvx > 50) { state = 'Elastik'; cls = 'ok'; }
+  else if (pvx > 30) { state = 'Moslashuvchan'; cls = 'ok'; }
+  else if (pvx > 15) { state = 'O\'rta'; cls = 'ok'; }
+  else { state = 'Qattiq'; cls = 'warn'; }
+
+  document.getElementById('pvc-d').textContent = density;
+  document.getElementById('pvc-h').textContent = hardness;
+  document.getElementById('pvc-st').textContent = state;
+
+  let res = '';
+  if (pvc + pvx > 100) {
+    res = rbox('danger', '⚠ Xato', `Jami ${pvc+pvx}% — 100% dan oshib ketdi. Miqdorlarni kamaytiring.`);
+  } else if (pvx > 50) {
+    res = rbox('ok', '✓ Yumshoq PVC', 'Pol qoplamasi, moslashuvchan charm uchun mos. Juda elastik material.');
+  } else if (pvx > 30) {
+    res = rbox('ok', '✓ Optimal nisbat', 'Oyoq kiyim podeshvasi va sintetik charm uchun ideal nisbat.');
+  } else if (pvx > 15) {
+    res = rbox('ok', '✓ O\'rta qattiqlik', "Charm o'xshash material. Yaxshi shakl tutish xususiyati bor.");
+  } else {
+    res = rbox('warn', '⚠ Qattiq PVC', 'Oyoq kiyim uchun ko\'proq plastifikator qo\'shish tavsiya etiladi.');
+  }
+  if (temp > 160 && pvc + pvx <= 100) res = rbox('danger', '⚠ Yuqori harorat', 'PVC parchalanishi mumkin. HCl gazi ajralib chiqish xavfi bor!');
+  document.getElementById('pvc-res').innerHTML = res;
+
+  document.getElementById('pvc-bars').innerHTML =
+    bar('PVC', pvc, '#1a56a0') +
+    bar('PVX plastifikator', pvx, '#00b894') +
+    (fill > 0 ? bar("To'ldiruvchi", fill, '#e67e22') : '');
+}
+
+function bar(label, pct, color) {
+  return `<div class="bar-item"><div class="bar-top"><span>${label}</span><span>${pct.toFixed(1)}%</span></div><div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${color}"></div></div></div>`;
+}
+
+// MCL Calculator
+const colorMap = {
+  black: { hex:'#1a1a1a', name:'Qora', dAdd:0.02 },
+  red:   { hex:'#8B1A1A', name:"Qizil", dAdd:0.01 },
+  white: { hex:'#F0F0EC', name:'Oq', dAdd:0.04 },
+  brown: { hex:'#6B3A2A', name:'Jigarrang', dAdd:0.015 },
+  yellow:{ hex:'#C8A200', name:'Sariq', dAdd:0.008 }
+};
+function calcMCL() {
+  const mcl = +document.getElementById('mcl-s').value;
+  const pig = +document.getElementById('pig-s').value;
+  const ct = document.getElementById('col-sel').value;
+  document.getElementById('mcl-v').textContent = mcl + '%';
+  document.getElementById('pig-v').textContent = pig.toFixed(1) + '%';
+
+  const c = colorMap[ct];
+  const density = (1.325*mcl/100 + c.dAdd*pig/5 + 1.1*(100-mcl-pig)/100).toFixed(3);
+  const visc = (0.44 + pig*0.15*(1+(100-mcl)/100)).toFixed(1);
+  const bp = Math.round(39.6 + (100-mcl)*0.3);
+
+  document.getElementById('mcl-d').textContent = density;
+  document.getElementById('mcl-vis').textContent = visc;
+  document.getElementById('mcl-bp').textContent = bp;
+
+  const intensity = Math.min(1, pig/8);
+  const h = c.hex;
+  const r=parseInt(h.slice(1,3),16), g=parseInt(h.slice(3,5),16), b=parseInt(h.slice(5,7),16);
+  const nr=Math.round(r+(255-r)*(1-intensity)), ng=Math.round(g+(255-g)*(1-intensity)), nb=Math.round(b+(255-b)*(1-intensity));
+  document.getElementById('c-swatch').style.background = `rgb(${nr},${ng},${nb})`;
+  document.getElementById('c-name').textContent = c.name + " bo'yoq aralashmasi";
+  document.getElementById('c-int').textContent = pig < 3 ? 'Och, shaffof' : pig < 8 ? "O'rta intensivlik" : "To'yingan, chuqur rang";
+
+  let res = '';
+  if (mcl < 70) res = rbox('warn', '⚠ Past konsentratsiya', "Eritish kuchi kamayadi. Bo'yoq disperslanmasligi mumkin. 75–95% tavsiya etiladi.");
+  else if (pig > 12) res = rbox('warn', '⚠ Ko\'p bo\'yoq', "Qovushqoqlik ortadi. Dispersant qo'shish tavsiya etiladi.");
+  else res = rbox('ok', '✓ Optimal aralashma', `MCL ${mcl}% + ${c.name} ${pig.toFixed(1)}% — charm va podeshva qoplash uchun mos. ⚠ Shamollatish majburiy!`);
+  document.getElementById('mcl-res').innerHTML = res;
+}
+
+// Solvent Calculator
+const solDB = {
+  mcl:    { name:'Metilenxlorid', d:1.325, vp:47.4, kb:136 },
+  acetone:{ name:'Aseton',        d:0.791, vp:24.7, kb:125 },
+  mek:    { name:'MEK',           d:0.805, vp:10.5, kb:69  },
+  toluene:{ name:'Toluol',        d:0.867, vp:3.8,  kb:105 }
+};
+const addDB = {
+  pvx:    { name:'PVX', d:0.985, vp:0.001, kb:20 },
+  resin:  { name:'Rezin', d:1.10, vp:0.01, kb:30 },
+  water:  { name:'Suv',  d:1.00,  vp:3.17, kb:0  },
+  alcohol:{ name:'Spirt', d:0.786, vp:4.4, kb:68  }
+};
+function calcSol() {
+  const s1k=document.getElementById('s1').value, s2k=document.getElementById('s2').value;
+  const p1=+document.getElementById('s1-s').value, p2=+document.getElementById('s2-s').value;
+  document.getElementById('s1-v').textContent = p1+'%';
+  document.getElementById('s2-v').textContent = p2+'%';
+  const t=p1+p2, w1=p1/t, w2=p2/t;
+  const s1=solDB[s1k], s2=addDB[s2k];
+  const density=(s1.d*w1+s2.d*w2).toFixed(3);
+  const vp=(s1.vp*w1+s2.vp*w2).toFixed(2);
+  const kb=Math.round(s1.kb*w1+s2.kb*w2);
+  const power = kb>100?'Kuchli':kb>60?"O'rta":'Zaif';
+  document.getElementById('sol-d').textContent = density;
+  document.getElementById('sol-vp').textContent = vp;
+  document.getElementById('sol-kb').textContent = power+` (KB ${kb})`;
+
+  const incompat = (s1k==='mcl'&&s2k==='water')||(s1k==='toluene'&&s2k==='water');
+  let res;
+  if (incompat) res = rbox('danger','⚠ Mos kelmaydigan!',`${s1.name} suv bilan aralashmaydi — qatlamlanish yuz beradi.`);
+  else if (kb>100) res = rbox('ok','✓ Kuchli erituvchi',`Kauchuk va PVC kley uchun mos. Bug' bosimi ${vp} kPa — shamollatish talab etiladi.`);
+  else res = rbox('warn',"⚠ O'rta kuch",`KB ${kb} — yengil materiallar uchun mos, qattiq PVC uchun yetarli emas.`);
+  document.getElementById('sol-res').innerHTML = res;
+}
+
+// Reference data
+const refs = {
+  pvc:    { name:'PVC — Polivinilxlorid', warn:"Qizitganda HCl gazi ajralib chiqishi mumkin. Yaxshi shamollatish kerak.", rows:[['Zichlik','1.35–1.45 g/cm³'],['Qaynash nuqtasi','Parchalanadi >200°C'],['Qattiqlik','Shore D 65–85'],['Tortilish mustahkamligi','50–80 MPa'],['Harorat diapazoni','-15°C — +60°C'],['Olov xavfi',"O'z-o'zidan yonmaydi"]] },
+  pvx:    { name:'PVX — Plastifikator (DOP/DEHP)', warn:'Yuqori konsentratsiyada toksik. Bolalar mahsulotlarida cheklangan.', rows:[['Zichlik','0.98–0.99 g/cm³'],['Qaynash nuqtasi','386°C'],['Qovushqoqlik','56–86 mPa·s'],['Bug\' bosimi','<0.001 kPa'],['PVC-ga nisbat','20–50% tavsiya']] },
+  mcl:    { name:'Metilenxlorid (DCM, CH₂Cl₂)', warn:"XAVFLI: bug' nafas olish zararli. TLV 25 ppm. Doimo shamollatib ishlang!", rows:[['Zichlik','1.325 g/cm³'],['Qaynash nuqtasi','39.6°C'],['Eritish kuchi (KB)','136 — juda kuchli'],['Bug\' bosimi','47.4 kPa (25°C)'],['Yonish nuqtasi','Yonuvchan emas']] },
+  acetone:{ name:'Aseton (CH₃COCH₃)', warn:'Tez yonuvchan! Yonish nuqtasi -20°C. Olov va isitgichlardan uzoqda saqlansin.', rows:[['Zichlik','0.791 g/cm³'],['Qaynash nuqtasi','56°C'],['Yonish nuqtasi','-20°C'],['Bug\' bosimi','24.7 kPa'],['Eritish kuchi (KB)','125']] },
+  mek:    { name:'MEK — Metilэтilketon', warn:"Yonuvchan. TLV 200 ppm. Yaxshi shamollatish talab etiladi.", rows:[['Zichlik','0.805 g/cm³'],['Qaynash nuqtasi','79.6°C'],['Yonish nuqtasi','-9°C'],['Bug\' bosimi','10.5 kPa'],['Eritish kuchi (KB)','69']] },
+  toluene:{ name:"Toluol (C₇H₈)", warn:'Zaharli. Uzoq muddatli ta\'sir nerv tizimiga zarar yetkazadi. TLV 20 ppm.', rows:[['Zichlik','0.867 g/cm³'],['Qaynash nuqtasi','110.6°C'],['Yonish nuqtasi','4°C'],['Bug\' bosimi','3.8 kPa'],['Eritish kuchi (KB)','105']] },
+  tio2:   { name:'Titan dioksid (TiO₂)', warn:"Nafas olish tizimini ta'sir qilishi mumkin. Chang shaklida changsiz ishlansin.", rows:[['Zichlik','4.2–4.3 g/cm³'],['Qaynash nuqtasi','>2900°C'],['Qoplashtirish kuchi','Eng yuqori'],['Zarracha o\'lchami','0.2–0.3 μm'],['pH (suspenziya)','6.5–8.5']] },
+  carbon: { name:'Carbon Black — Qora bo\'yoq', warn:"Chang ko'rinishida yonish xavfi bor. Respirator kiyib ishlang.", rows:[['Zichlik','1.7–1.9 g/cm³'],['Zarracha o\'lchami','10–100 nm'],['Yuzaviy maydon','50–1500 m²/g'],['pH','6–10'],['Yonish xavfi','Chang portlashi mumkin']] }
+};
+function showRef(key) {
+  if (!key) { document.getElementById('ref-out').innerHTML = ''; return; }
+  const d = refs[key];
+  let html = `<div class="card"><div class="card-title">${d.name}</div><div class="prop-list">`;
+  d.rows.forEach(([k,v]) => { html += `<div class="prop-row"><span class="prop-key">${k}</span><span class="prop-val">${v}</span></div>`; });
+  html += `</div><div class="warn-box">⚠ ${d.warn}</div></div>`;
+  document.getElementById('ref-out').innerHTML = html;
+}
+
+// Offline detection
+window.addEventListener('offline', () => document.getElementById('offline-banner').classList.add('show'));
+window.addEventListener('online', () => document.getElementById('offline-banner').classList.remove('show'));
+
+// PWA Install
+let deferredPrompt;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredPrompt = e;
+  document.getElementById('install-prompt').style.display = 'flex';
+});
+function installApp() {
+  if (deferredPrompt) {
+    deferredPrompt.prompt();
+    deferredPrompt.userChoice.then(() => {
+      deferredPrompt = null;
+      document.getElementById('install-prompt').style.display = 'none';
+    });
+  }
+}
+
+// Init
+calcPVC(); calcMCL(); calcSol();
+
+// Service Worker
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
